@@ -23,6 +23,7 @@ Oracle 的免费 ARM 实例（Always Free，永久免费，最高 **4 OCPU / 24 
 - [配置项说明](#配置项说明)
 - [工作原理](#工作原理)
 - [常见问题与排错](#常见问题与排错)
+- [卸载](#卸载)
 - [安全提醒](#安全提醒)
 - [免责声明](#免责声明)
 - [English TL;DR](#english-tldr)
@@ -228,6 +229,7 @@ chmod +x *.sh
 
 `setup.sh` 会自动完成：装 OCI CLI（低内存机器走 venv，绕开 `dnf` OOM）→ 引导你填 OCI 凭据 →
 **自动把没冒号的 fingerprint 补成正确格式** → 鉴权自检 → 生成 `config.sh` → 装 systemd 服务。
+仓库 clone 到哪个目录都行，脚本会按实际路径写 systemd 服务，不强制要求放在 `~/a1grab`。
 
 跑完看一眼进展：
 
@@ -382,6 +384,7 @@ compartment    : ocid1.tenancy.oc1..xxxx
 子网           : ocid1.subnet.oc1.phx.xxxx
 镜像           : ocid1.image.oc1.phx.xxxx
 规格           : VM.Standard.A1.Flex  1 OCPU / 6 GB
+启动盘容量     : 50 GB
 
 --- 试跑一次创建请求（预期会因无容量失败）---
     "message": "Out of host capacity.",
@@ -399,12 +402,15 @@ cat grab.log
 
 ### Step 6：配置成常驻服务
 
-`a1grab.service` 里用的是 `%h/a1grab`（`%h` 会被 systemd 展开成 `User=` 的 home 目录），
-所以**只要改一下 `User=`** 就能适配你的机器：
+`a1grab.service` 模板里写的是 `%h/a1grab`（`%h` 会被 systemd 展开成 `User=` 的 home 目录）。
+如果你的仓库不在 `~/a1grab`（比如 clone 成了 `~/oracle-cloud-a1-grab`、`/root/oracle-cloud-a1-grab`），
+安装时要把 `%h/a1grab` 一起替换成实际路径：
 
 ```bash
-# 把 User=opc 改成你自己的用户名
-sed "s/^User=.*/User=$(id -un)/" a1grab.service | sudo tee /etc/systemd/system/a1grab.service
+# 把 User=opc 改成你自己的用户名，并把 %h/a1grab 换成仓库所在目录
+BASE="$(pwd)"
+sed -e "s|^User=.*|User=$(id -un)|" -e "s|%h/a1grab|$BASE|g" a1grab.service \
+  | sudo tee /etc/systemd/system/a1grab.service
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now a1grab.service
@@ -617,6 +623,7 @@ python3 ../report.py --index-only
 | `IMAGE` | ⭕ | `auto` | `auto` = 自动挑该区域**最新的** ARM 镜像（实测会拿到 Oracle Linux 10.x）。想固定版本见下方 FAQ |
 | `IMAGE_OS` | ⭕ | `Oracle Linux` | 也可填 `Canonical Ubuntu` |
 | `OCPUS` / `MEMGB` | ⭕ | `1` / `6` | 免费层额度 2/12、PAYG 为 4/24，但**小规格更容易捡到漏** |
+| `BOOT_VOLUME_GB` | ⭕ | `50` | 启动盘容量（GB），传给 OCI `--boot-volume-size-in-gbs`，最小 50。注意 Always Free 块存储总额度 200 GB |
 | `INTERVAL` / `JITTER` | ⭕ | `540` / `60` | 常规间隔 = `INTERVAL ± JITTER` 秒，即默认 480~600 秒 |
 | `REST_PCT` | ⭕ | `5` | 每轮有多大概率额外歇一次长休（%），`0` = 关闭 |
 | `REST_MIN` / `REST_MAX` | ⭕ | `900` / `2700` | 长休时长区间（秒），默认 15~45 分钟 |
@@ -887,6 +894,21 @@ IMAGE="ocid1.image.oc1.xxxxx..xxxxx"
 只能抢你账号已订阅的区域。`config.sh` 不用改区域 —— 区域由 `~/.oci/config` 里的
 `region=` 决定。想抢别的区域，在那个区域有订阅的前提下改 `region=` 即可。
 </details>
+
+---
+
+## 卸载
+
+不想用了、或者抢到之后想清理干净：
+
+```bash
+./uninstall.sh           # 停服务、删 unit、删本目录；保留 ~/.oci 与 ~/ocicli
+./uninstall.sh --yes     # 不询问直接执行
+./uninstall.sh --purge   # 额外删除 ~/ocicli 和 ~/.oci（⚠️ .oci 可能被其它 OCI 工具共用）
+```
+
+脚本不会动你的 SSH 私钥，也不会去 OCI 控制台删实例；
+那把 API Key 记得去控制台手动撤销。
 
 ---
 

@@ -40,6 +40,11 @@ IMAGE_OS="Oracle Linux"      # 可选 "Canonical Ubuntu" / "Oracle Linux" 等
 OCPUS=1
 MEMGB=6
 
+# ---- 选填：启动盘容量（GB）----
+# OCI 允许的最小值是 50 GB；想给系统盘多留点空间可改成 80、100、120 等。
+# ⚠️ Always Free 的块存储额度是 200 GB（所有实例的启动盘/块卷合计），别填太大。
+BOOT_VOLUME_GB=50
+
 # ---- 选填：轮询节奏（重要，详见 README「调频与风控」）----
 # 每轮休眠 = INTERVAL ± JITTER 的均匀随机值；
 # 另外有 REST_PCT% 的概率，再额外叠加一次 REST_MIN~REST_MAX 的长休。

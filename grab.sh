@@ -51,6 +51,7 @@ fi
 : "${MODEL:=VM.Standard.A1.Flex}"
 : "${OCPUS:=1}"
 : "${MEMGB:=6}"
+: "${BOOT_VOLUME_GB:=50}"   # 启动盘容量（GB），OCI 最小 50；Always Free 总额度 200 GB
 : "${INTERVAL:=540}"     # 常规间隔均值（秒），实际取 INTERVAL±JITTER
 : "${JITTER:=60}"        # 抖动幅度（秒）：常规区间 480~600 秒
 : "${REST_PCT:=5}"       # 长休概率（%）：模拟"人不会一直守在电脑前"
@@ -79,6 +80,18 @@ fi
 # ---- 校验必填项 ----
 if [ -z "${COMPARTMENT:-}" ]; then
   log "致命：config.sh 里没有设置 COMPARTMENT。"
+  exit 1
+fi
+
+# ---- 启动盘容量校验（避免填错后每轮都被 OCI 拒绝还无限重试）----
+case "${BOOT_VOLUME_GB:-}" in
+  ''|*[!0-9]*)
+    log "致命：BOOT_VOLUME_GB 必须是正整数（单位 GB），当前值：${BOOT_VOLUME_GB:-空}"
+    exit 1
+    ;;
+esac
+if [ "$BOOT_VOLUME_GB" -lt 50 ]; then
+  log "致命：BOOT_VOLUME_GB=$BOOT_VOLUME_GB 小于 OCI 允许的最小值 50 GB。"
   exit 1
 fi
 
@@ -162,6 +175,7 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
   echo "子网           : $SUBNET"
   echo "镜像           : $IMAGE"
   echo "规格           : $MODEL  ${OCPUS} OCPU / ${MEMGB} GB"
+  echo "启动盘容量     : ${BOOT_VOLUME_GB} GB"
   echo "公钥文件       : $SSH_PUBKEY_FILE"
   echo "轮询间隔       : ${INTERVAL}s + 0~${JITTER}s"
   echo
@@ -173,6 +187,7 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
     --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMGB}" \
     --image-id "$IMAGE" \
     --subnet-id "$SUBNET" \
+    --boot-volume-size-in-gbs "$BOOT_VOLUME_GB" \
     --assign-public-ip true \
     --display-name "$NAME" \
     --metadata "{\"ssh_authorized_keys\":\"$SSHKEY\"}" \
@@ -226,6 +241,7 @@ while :; do
       --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMGB}" \
       --image-id "$IMAGE" \
       --subnet-id "$SUBNET" \
+      --boot-volume-size-in-gbs "$BOOT_VOLUME_GB" \
       --assign-public-ip true \
       --display-name "$NAME" \
       --metadata "{\"ssh_authorized_keys\":\"$SSHKEY\"}" \

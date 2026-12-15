@@ -232,7 +232,11 @@ else
   fi
 
   TMP_UNIT="$(mktemp)"
-  sed "s|^User=.*|User=$CUR_USER|" "$UNIT_SRC" >"$TMP_UNIT"
+  # 仓库可能 clone 在任意目录（~/oracle-cloud-a1-grab、/root/oracle-cloud-a1-grab 等），
+  # 模板里的 %h/a1grab 必须替换成实际路径，否则服务启动会找不到 grab.sh。
+  sed -e "s|^User=.*|User=$CUR_USER|" \
+      -e "s|%h/a1grab|$BASE|g" \
+      "$UNIT_SRC" >"$TMP_UNIT"
 
   sudo cp "$TMP_UNIT" /etc/systemd/system/a1grab.service || die "写入 unit 失败（需要 sudo 权限）"
   rm -f "$TMP_UNIT"
@@ -258,17 +262,17 @@ if command -v systemctl >/dev/null 2>&1 && [ -f "$BASE/report.py" ] \
    && [ -f "$BASE/a1grab-report.service" ] && [ -f "$BASE/a1grab-report.timer" ]; then
   say "安装每日日报定时器"
   CUR_USER="$(id -un)"
+  CUR_GROUP="$(id -gn)"
   TMP_SVC="$(mktemp)"
-  sed "s|^User=.*|User=$CUR_USER|" "$BASE/a1grab-report.service" >"$TMP_SVC"
+  # 直接把模板里的用户名/用户组/示例路径替换掉再安装，避免先 cp 后 sed 的两段式遗漏。
+  sed -e "s|^User=.*|User=$CUR_USER|" \
+      -e "s|^Group=.*|Group=$CUR_GROUP|" \
+      -e "s|/home/opc/a1grab|$BASE|g" \
+      "$BASE/a1grab-report.service" >"$TMP_SVC"
 
   if sudo cp "$TMP_SVC" /etc/systemd/system/a1grab-report.service 2>/dev/null \
      && sudo cp "$BASE/a1grab-report.timer" /etc/systemd/system/a1grab-report.timer 2>/dev/null; then
     rm -f "$TMP_SVC"
-    # unit 里的路径是 /home/opc/a1grab，换成实际目录
-    if [ "$BASE" != "/home/opc/a1grab" ]; then
-      sudo sed -i "s|/home/opc/a1grab|$BASE|g; s|^User=.*|User=$CUR_USER|" \
-        /etc/systemd/system/a1grab-report.service
-    fi
     sudo systemctl daemon-reload
     sudo systemctl enable --now a1grab-report.timer >/dev/null 2>&1
     if systemctl is-active --quiet a1grab-report.timer; then
