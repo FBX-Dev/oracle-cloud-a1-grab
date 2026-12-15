@@ -9,7 +9,9 @@ StartLimitIntervalSec=0
 Type=simple
 # 改成你自己的用户名（Oracle Linux 官方镜像默认是 opc）
 User=opc
-# %h 会被 systemd 展开成上面的 User 的 home 目录
+# %h 会被 systemd 展开成上面的 User 的 home 目录。
+# 这里默认假定仓库就在 ~/a1grab；如果 clone 到别的目录（如 ~/oracle-cloud-a1-grab），
+# 安装时要把 %h/a1grab 一起换成实际路径 —— ./setup.sh 会自动处理。
 WorkingDirectory=%h/a1grab
 ExecStart=%h/a1grab/grab.sh
 

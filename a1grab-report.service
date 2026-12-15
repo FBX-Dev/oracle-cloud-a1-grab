@@ -1,6 +1,6 @@
 [Unit]
 Description=OCI A1 grab daily HTML report
-Documentation=file:///home/opc/a1grab/README.txt
+Documentation=https://github.com/FBX-Dev/oracle-cloud-a1-grab
 After=network-online.target
 
 [Service]
