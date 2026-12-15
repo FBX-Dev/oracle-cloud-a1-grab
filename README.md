@@ -26,6 +26,7 @@ Oracle 的免费 ARM 实例（Always Free，永久免费，最高 **4 OCPU / 24 
 - [卸载](#卸载)
 - [安全提醒](#安全提醒)
 - [免责声明](#免责声明)
+- [致谢](#致谢)
 - [English TL;DR](#english-tldr)
 
 ---
@@ -941,6 +942,13 @@ IMAGE="ocid1.image.oc1.xxxxx..xxxxx"
 
 欢迎提 Issue / PR。如果你在某个区域实测抢到了，也欢迎回来分享一下区域和等待时长，
 对其他人是很有用的参考。
+
+## 致谢
+
+感谢在 Issues 里反馈问题和贡献点子的朋友：
+
+- [@madman163](https://github.com/madman163)：反馈一键部署脚本的 systemd 服务路径问题（#1）
+- [@adwzlad](https://github.com/adwzlad)：建议新增 `BOOT_VOLUME_GB` 配置项（#3），并分享卸载清理脚本（#2）
 
 ## License
 
